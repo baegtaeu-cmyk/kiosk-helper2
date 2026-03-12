@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SilverPass | 시니어 친화형 주문</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8fafc; margin: 0; display: flex; justify: center; align-items: center; min-height: 100vh; }
+        .phone-frame { width: 100%; max-width: 430px; height: 100vh; max-height: 932px; background: white; position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        @media (min-width: 768px) { .phone-frame { border: 12px solid #1e293b; border-radius: 3.5rem; height: 850px; } }
+        .pulse { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .scan-line { position: absolute; width: 100%; height: 4px; background: #fbbf24; animation: scan 2s linear infinite; }
+        @keyframes scan { from { top: 0; } to { top: 100%; } }
+    </style>
+</head>
+<body>
+    <div class="phone-frame" id="app">
+        <!-- JS가 내용을 채웁니다 -->
+    </div>
+
+    <script>
+        const menuData = [
+            { id: 1, name: '할메가커피', price: 1900, cat: '커피', img: '☕', tag1: '커피', tag2: '달콤3' },
+            { id: 2, name: '아메리카노', price: 2000, cat: '커피', img: '☕', tag1: '커피', tag2: '고소1' },
+            { id: 3, name: '딸기연유라떼', price: 3700, cat: '라떼', img: '🍓', tag1: '딸기', tag2: '달콤3' },
+            { id: 4, name: '사과유자차', price: 3500, cat: '티', img: '🍎', tag1: '유자', tag2: '상큼2' }
+        ];
+
+        let state = { view: 'start', cart: [], category: '커피' };
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'ko-KR';
+            msg.rate = 0.9;
+            window.speechSynthesis.speak(msg);
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            if (state.view === 'start') {
+                app.innerHTML = `
+                    <div class="flex-1 flex flex-col items-center justify-center p-10 text-center bg-yellow-50">
+                        <div class="w-24 h-24 bg-yellow-400 rounded-3xl flex items-center justify-center mb-8 shadow-lg pulse">
+                            <i data-lucide="smartphone" class="w-12 h-12"></i>
+                        </div>
+                        <h1 class="text-5xl font-black mb-6">실버패스</h1>
+                        <p class="text-2xl font-bold text-slate-600 mb-10 leading-relaxed">복잡한 화면 대신<br><span class="text-yellow-600">내 스마트폰</span>으로<br>편하게 주문하세요.</p>
+                        <button onclick="changeView('scan')" class="w-full bg-black text-yellow-400 py-10 rounded-[2.5rem] text-3xl font-black shadow-2xl flex flex-col items-center gap-4">
+                            <i data-lucide="qr-code" class="w-12 h-12"></i> 주문 시작하기
+                        </button>
+                        <p class="mt-10 text-slate-400 text-sm">© 2026 Baek Tae-woo. All rights reserved.</p>
+                    </div>`;
+            } else if (state.view === 'scan') {
+                app.innerHTML = `
+                    <div class="flex-1 bg-slate-900 flex flex-col items-center justify-center p-6 text-white text-center">
+                        <h2 class="text-3xl font-black mb-10">키오스크의 <span class="text-yellow-400">QR코드</span>를<br>사각형에 맞추세요</h2>
+                        <div class="w-72 h-72 border-4 border-white/20 rounded-3xl relative overflow-hidden">
+                            <div class="scan-line"></div>
+                            <div class="absolute inset-0 flex items-center justify-center"><i data-lucide="camera" class="w-20 h-20 opacity-20"></i></div>
+                        </div>
+                        <button onclick="changeView('start')" class="mt-10 text-white/50 underline text-xl">뒤로 가기</button>
+                    </div>`;
+                setTimeout(() => { changeView('menu'); speak("연결되었습니다. 메뉴를 골라주세요."); }, 2500);
+            } else if (state.view === 'menu') {
+                const filtered = menuData.filter(m => m.cat === state.category);
+                app.innerHTML = `
+                    <div class="flex-1 flex flex-col bg-slate-50 h-full overflow-hidden">
+                        <div class="bg-yellow-400 p-6 pt-10 shadow-md flex justify-between items-center">
+                            <h2 class="text-3xl font-black">무엇을 드릴까요?</h2>
+                            <i data-lucide="volume-2" class="w-8 h-8"></i>
+                        </div>
+                        <div class="flex gap-3 p-4 bg-white overflow-x-auto">
+                            ${['커피','라떼','티'].map(c => `<button onclick="setCat('${c}')" class="px-8 py-3 rounded-2xl text-xl font-black ${state.category === c ? 'bg-black text-yellow-400':'bg-slate-100 text-slate-400'}">${c}</button>`).join('')}
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                            ${filtered.map(m => `
+                                <div class="bg-white p-5 rounded-[2.5rem] shadow-sm flex items-center justify-between border-2 border-transparent active:border-yellow-400">
+                                    <div class="flex items-center gap-4">
+                                        <span class="text-6xl">${m.img}</span>
+                                        <div class="text-left">
+                                            <div class="flex gap-1 mb-1"><span class="bg-slate-800 text-white text-xs px-2 py-0.5 rounded">${m.tag1}</span><span class="bg-pink-500 text-white text-xs px-2 py-0.5 rounded">${m.tag2}</span></div>
+                                            <h3 class="text-2xl font-black">${m.name}</h3>
+                                            <p class="text-xl font-black text-blue-600">${m.price.toLocaleString()}원</p>
+                                        </div>
+                                    </div>
+                                    <button onclick="addCart(${m.id})" class="w-16 h-16 bg-yellow-400 rounded-2xl border-2 border-black font-black text-3xl">+</button>
+                                </div>`).join('')}
+                        </div>
+                        ${state.cart.length > 0 ? `
+                        <div class="p-6 bg-white border-t-4 border-yellow-400 flex items-center justify-between">
+                            <div><p class="text-slate-400 font-bold">${state.cart.length}개 선택</p><p class="text-3xl font-black">${state.cart.reduce((a,b)=>a+(b.price*b.q),0).toLocaleString()}원</p></div>
+                            <button onclick="changeView('cart')" class="bg-black text-yellow-400 px-10 py-5 rounded-2xl text-2xl font-black">주문하기</button>
+                        </div>` : ''}
+                    </div>`;
+            } else if (state.view === 'cart') {
+                app.innerHTML = `
+                    <div class="flex-1 flex flex-col bg-slate-50">
+                        <div class="p-6 pt-10 bg-white flex items-center gap-4 border-b">
+                            <button onclick="changeView('menu')"><i data-lucide="chevron-left" class="w-10 h-10"></i></button>
+                            <h2 class="text-3xl font-black">주문 확인</h2>
+                        </div>
+                        <div class="flex-1 p-6 space-y-4">
+                            ${state.cart.map(i => `<div class="bg-white p-5 rounded-3xl flex justify-between items-center shadow-sm"><div><h3 class="text-2xl font-black">${i.name}</h3><p class="text-slate-400 font-bold">${i.q}개</p></div><button onclick="removeCart(${i.id})" class="text-red-500 font-bold">삭제</button></div>`).join('')}
+                        </div>
+                        <div class="p-8 bg-white rounded-t-[3rem] shadow-2xl space-y-4">
+                            <div class="flex justify-between text-2xl font-black"><span>낼 금액</span><span class="text-4xl">${state.cart.reduce((a,b)=>a+(b.price*b.q),0).toLocaleString()}원</span></div>
+                            <button onclick="changeView('ok')" class="w-full bg-orange-500 text-white py-8 rounded-[2rem] text-3xl font-black">직원에게 카드 건네기</button>
+                        </div>
+                    </div>`;
+            } else if (state.view === 'ok') {
+                app.innerHTML = `
+                    <div class="flex-1 flex flex-col items-center justify-center p-10 text-center bg-white">
+                        <div class="w-32 h-32 bg-green-500 text-white rounded-full flex items-center justify-center mb-8 shadow-xl pulse"><i data-lucide="check" class="w-20 h-20"></i></div>
+                        <h2 class="text-5xl font-black mb-4">접수 성공!</h2>
+                        <p class="text-2xl font-bold text-slate-600 mb-10">카운터로 가서<br><span class="text-orange-600 underline">카드</span>를 보여주세요.</p>
+                        <div class="bg-yellow-50 p-8 rounded-[2rem] w-full border-2 border-yellow-200 mb-10">
+                            <p class="text-xl font-bold text-yellow-700">주문번호</p>
+                            <p class="text-8xl font-black">105</p>
+                        </div>
+                        <button onclick="location.reload()" class="w-full bg-black text-white py-6 rounded-2xl text-2xl font-black">처음으로</button>
+                    </div>`;
+                speak("접수되었습니다. 카운터로 이동해 주세요.");
+            }
+            lucide.createIcons();
+        }
+
+        function changeView(v) { state.view = v; render(); }
+        function setCat(c) { state.category = c; speak(c + " 메뉴입니다."); render(); }
+        function addCart(id) { 
+            const item = menuData.find(m => m.id === id);
+            const ex = state.cart.find(i => i.id === id);
+            if(ex) ex.q++; else state.cart.push({...item, q:1});
+            speak(item.name + " 담았습니다.");
+            render(); 
+        }
+        function removeCart(id) { state.cart = state.cart.filter(i => i.id !== id); render(); }
+
+        window.onload = () => { render(); speak("반갑습니다. 실버패스입니다. 주문하시려면 시작 버튼을 눌러주세요."); };
+    </script>
+</body>
+</html>
